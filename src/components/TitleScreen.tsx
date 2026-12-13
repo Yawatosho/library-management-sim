@@ -1,3 +1,4 @@
+import { FullscreenButton } from "./FullscreenButton";
 import type { CSSProperties } from "react";
 import { useEffect, useState } from "react";
 import { MemoryAlbum } from "./MemoryAlbum";
@@ -102,6 +103,7 @@ export const TitleScreen = ({
         <span>UNIVERSITY LIBRARY MAKER</span>
         <div className="title-key-header__actions">
           <small>3 YEARS / 36 MONTHS</small>
+          <FullscreenButton />
           <BgmPreferenceButton />
         </div>
       </header>

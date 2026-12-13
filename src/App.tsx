@@ -1,3 +1,4 @@
+import { useLibrarianVoice } from "./game/voices";
 import { useEffect, useReducer } from "react";
 import { EndingScreen } from "./components/EndingScreen";
 import { GameOverScreen } from "./components/GameOverScreen";
@@ -17,6 +18,7 @@ const isBlankTitleState = (screen: string, turn: number, logLength: number) =>
 
 export const App = () => {
   const [state, dispatch] = useReducer(gameReducer, undefined, loadGame);
+  useLibrarianVoice(state);
   const canContinue = state.turn > 1 || state.log.length > 0 || state.ending !== null || state.gameOver !== null;
 
   useEffect(() => {

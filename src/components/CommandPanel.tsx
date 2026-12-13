@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { commands } from "../data/commands";
-import { formatEffect } from "../game/calculations";
+import { commandById } from "../data/commands";
+import { calculateAppliedCommand, formatEffect } from "../game/calculations";
 import type { CommandId, PolicyId, StatKey } from "../game/types";
 
 interface CommandPanelProps {
@@ -10,7 +10,8 @@ interface CommandPanelProps {
   onToggle: (commandId: CommandId) => void;
   onExecute: () => void;
   onClear: () => void;
-  onPreviewChange?: (commandId: CommandId | null) => void;
+  month: number;
+  staffMorale: number;
   disabled?: boolean;
 }
 
@@ -77,8 +78,21 @@ const commandCategories: CommandCategory[] = [
   },
 ];
 
-const defaultCommandCategory = commandCategories[0]!;
-const commandById = Object.fromEntries(commands.map((command) => [command.id, command])) as Record<CommandId, (typeof commands)[number]>;
+// Seasonal opportunities, with a management suggestion for months without a boost.
+const monthlyPicks: Record<number, CommandId[]> = {
+  4: ["guidance", "sns", "signage"],
+  5: ["reference_boost", "buy_books"],
+  6: ["sns", "poster", "seasonal_exhibit"],
+  7: ["rest", "workflow_review", "seats"],
+  8: ["seats", "air_conditioning", "signage", "workflow_review"],
+  9: ["buy_books", "guidance"],
+  10: ["seasonal_exhibit", "sns"],
+  11: ["reference_boost", "oa_workshop", "repository", "trial_database"],
+  12: ["buy_books", "seats", "faculty_visit"],
+  1: ["air_conditioning", "seats", "signage"],
+  2: ["workflow_review", "poster", "sns", "signage"],
+  3: ["faculty_visit", "student_survey", "rest"],
+};
 
 export const CommandPanel = ({
   selectedCommandIds,
@@ -87,12 +101,15 @@ export const CommandPanel = ({
   onToggle,
   onExecute,
   onClear,
-  onPreviewChange,
+  month,
+  staffMorale,
   disabled = false,
 }: CommandPanelProps) => {
-  const [activeCategoryId, setActiveCategoryId] = useState(defaultCommandCategory.id);
+  const [activeCategoryId, setActiveCategoryId] = useState("month");
   const selectedCount = selectedCommandIds.length;
-  const activeCategory = commandCategories.find((category) => category.id === activeCategoryId) ?? defaultCommandCategory;
+  const monthly: CommandCategory = { id: "month", name: "今月向き", icon: "auto_awesome", commandIds: monthlyPicks[month] ?? [] };
+  const categories = [monthly, ...commandCategories];
+  const activeCategory = categories.find(category => category.id === activeCategoryId) ?? monthly;
   const selectedCommands = selectedCommandIds.map((commandId) => commandById[commandId]);
 
   return (
@@ -100,7 +117,7 @@ export const CommandPanel = ({
       <div className="panel__header panel__header--sticky command-panel__header">
         <div>
           <h2 id="command-heading">コマンド</h2>
-          <span>{selectedCount > 0 ? `${selectedCount}件選択中` : "今月の行動"}</span>
+          <span>残り {apRemaining} / 3 AP</span>
         </div>
         <div className="ap-meter" aria-label={`残りAP ${apRemaining} / 3`}>
           {[0, 1, 2].map((index) => (
@@ -125,11 +142,9 @@ export const CommandPanel = ({
         </div>
       </div>
 
-      {!selectedPolicyId && <p className="inline-warning">先に重点方針を選んでください。</p>}
-
       <div className="command-panel__body">
         <div className="command-category-grid" aria-label="コマンドカテゴリ">
-          {commandCategories.map((category) => {
+          {categories.map((category) => {
             const categorySelectedCount = category.commandIds.filter((commandId) =>
               selectedCommandIds.includes(commandId),
             ).length;
@@ -147,44 +162,38 @@ export const CommandPanel = ({
                 <span className="material-symbols-rounded command-category__icon" aria-hidden="true">
                   {category.icon}
                 </span>
-                <strong>{category.name}</strong>
-                {categorySelectedCount > 0 && <span className="command-category__badge">{categorySelectedCount}</span>}
+                <strong>{category.name.replace("・", "")}</strong>
+                {category.id !== "month" && categorySelectedCount > 0 && <span className="command-category__badge">{categorySelectedCount}</span>}
               </button>
             );
           })}
         </div>
 
-        {selectedCommands.length > 0 && (
-          <div className="selected-command-strip" aria-label="選択中のコマンド">
-            {selectedCommands.map((command) => (
-              <button
-                key={command.id}
-                type="button"
-                className="selected-command-chip"
-                onClick={() => onToggle(command.id)}
-                disabled={disabled}
-              >
-                <span>{command.shortName}</span>
-                <small>AP{command.apCost}</small>
-              </button>
-            ))}
-          </div>
-        )}
-
-        <div className="command-group-heading">
-          <span className="material-symbols-rounded" aria-hidden="true">
-            {activeCategory.icon}
-          </span>
-          <strong>{activeCategory.name}</strong>
-          <small>{activeCategory.commandIds.length}件</small>
+        <div className="selected-command-strip" aria-label="選択中のコマンド">
+          {!selectedCount && <small>{selectedPolicyId ? "今月の行動を選んでください" : "重点方針を選んでください。"}</small>}
+          {selectedCommands.map((command) => (
+            <button
+              key={command.id}
+              type="button"
+              className="selected-command-chip"
+              aria-label={`${command.shortName}を外す`}
+              onClick={() => onToggle(command.id)}
+              disabled={disabled}
+            >
+              <span>{command.shortName}</span>
+              <small>×</small>
+            </button>
+          ))}
         </div>
 
-        <div className="command-grid">
+        <div className="command-grid" aria-label={activeCategory.name}>
           {activeCategory.commandIds.map((commandId) => {
             const command = commandById[commandId];
             const selected = selectedCommandIds.includes(command.id);
             const cannotSelect = !selected && command.apCost > apRemaining;
-            const effectEntries = Object.entries(command.effects) as [StatKey, number][];
+            const applied = selectedPolicyId ? calculateAppliedCommand(command.id, selectedPolicyId, month, staffMorale) : null;
+            const cost = applied ? -applied.budgetDelta : command.budgetCost;
+            const effectEntries = Object.entries(applied?.effects ?? command.effects) as [StatKey, number][];
 
             return (
               <button
@@ -196,21 +205,18 @@ export const CommandPanel = ({
                     onToggle(command.id);
                   }
                 }}
-                onFocus={() => onPreviewChange?.(command.id)}
-                onBlur={() => onPreviewChange?.(null)}
-                onMouseEnter={() => onPreviewChange?.(command.id)}
-                onMouseLeave={() => onPreviewChange?.(null)}
+                aria-pressed={selected}
                 disabled={disabled}
                 aria-disabled={cannotSelect}
               >
                 <span className="command-card__cost">
                   <span className="cost-chip cost-chip--ap">AP{command.apCost}</span>
-                  <span className={budgetCostClass(command.budgetCost)}>{formatBudgetCost(command.budgetCost)}</span>
+                  <span className={budgetCostClass(cost)}>{formatBudgetCost(cost)}</span>
                 </span>
                 <strong>{command.shortName}</strong>
                 {selected && <span className="command-card__selected">選択中</span>}
                 {cannotSelect && <span className="command-card__locked">AP不足</span>}
-                <span className="hover-tooltip effect-list">
+                <span className="command-effects">
                   {effectEntries.map(([key, value]) => (
                     <span key={key}>{formatEffect(key, value)}</span>
                   ))}

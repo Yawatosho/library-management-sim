@@ -1,3 +1,4 @@
+import { playVoice, stopVoice } from "../game/voices";
 import type { CSSProperties, KeyboardEvent } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { randomEvents } from "../data/randomEvents";
@@ -62,7 +63,12 @@ export const EndingScreen = ({ ending, stats, onTitle }: EndingScreenProps) => {
   }, []);
 
   useEffect(() => {
+    if (phase === "epilogue") {
+      playVoice(24);
+      return;
+    }
     if (phase !== "credits") return;
+    stopVoice();
 
     setCreditsComplete(false);
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -197,7 +203,7 @@ export const EndingScreen = ({ ending, stats, onTitle }: EndingScreenProps) => {
         <span className="year-end-topbar__year">3年目・最終評価</span>
       </header>
 
-      <main className="year-end-layout ending-result-layout">
+      <main className="year-end-layout">
         <section className="year-end-report ending-final-report" aria-labelledby="ending-heading">
           <div className="year-end-report__heading">
             <div>
@@ -245,11 +251,8 @@ export const EndingScreen = ({ ending, stats, onTitle }: EndingScreenProps) => {
           <p className="ending-final-report__comment">{ending.comment}</p>
         </section>
 
-        <aside className="ending-rank-showcase" aria-label={`${ending.rank}ランク ${ending.title}`}>
+        <aside className="year-end-character" aria-label={`${ending.rank}ランク ${ending.title}`}>
           <div className="ending-rank-showcase__ring" aria-hidden="true" />
-          <span>RANK</span>
-          <strong>{ending.rank}</strong>
-          <h2>{ending.title}</h2>
           <img src={librarianUrl} alt="3年間を見届けた司書さん" />
         </aside>
       </main>

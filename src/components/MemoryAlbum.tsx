@@ -134,7 +134,7 @@ export const MemoryAlbum = ({ onBack }: MemoryAlbumProps) => {
             className={`ghost-button bgm-button bgm-preference-button ${isBgmPlaying ? "is-enabled" : ""}`}
             onClick={handleBgmToggle}
             aria-pressed={isBgmPlaying}
-            title={needsGesture ? "クリックするとBGMを再生します" : "BGMのON/OFF"}
+            title={needsGesture ? "クリックするとBGMを再生します" : "BGM・ボイスのON/OFF"}
           >
             <span className="material-symbols-rounded" aria-hidden="true">{bgmIcon}</span>
             {bgmLabel}

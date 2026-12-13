@@ -1,8 +1,10 @@
 import { getStatMeterPercent, metricKeys, statLabels } from "../game/calculations";
-import type { StatKey, Stats } from "../game/types";
+import type { AnnualObjectiveConditionResult, StatKey, Stats } from "../game/types";
 
 interface StatsPanelProps {
   stats: Stats;
+  objectives: AnnualObjectiveConditionResult[];
+  planning: boolean;
   title?: string;
   excludeKeys?: StatKey[];
   previewEffects?: Partial<Record<StatKey, number>>;
@@ -64,27 +66,30 @@ const getPreviewTone = (key: StatKey, value: number) => {
   return value > 0 ? "good" : "bad";
 };
 
-export const StatsPanel = ({ stats, title = "パラメータ", excludeKeys = [], previewEffects = {} }: StatsPanelProps) => {
+export const StatsPanel = ({ stats, objectives, planning, title = "パラメータ", excludeKeys = [], previewEffects = {} }: StatsPanelProps) => {
   const excluded = new Set<StatKey>(excludeKeys);
   const visibleKeys = [
+    ...objectives.map(c => c.key),
     ...(excluded.has("budget") ? [] : (["budget"] as const)),
-    ...metricKeys.filter((key) => !excluded.has(key)),
+    ...metricKeys.filter((key) => !excluded.has(key) && !objectives.some(c => c.key === key)),
   ];
 
   return (
     <section className="panel stats-panel" aria-labelledby="stats-heading">
       <div className="panel__header">
-        <h2 id="stats-heading">{title}</h2>
+        <h2 id="stats-heading">{planning ? "月末予測" : title}</h2>
       </div>
       <div className="stat-list">
         {visibleKeys.map((key) => {
           const previewDelta = previewEffects[key] ?? 0;
+          const target = objectives.find(c => c.key === key)?.target;
+          const value = stats[key] + previewDelta;
           const previewTone = previewDelta === 0 ? null : getPreviewTone(key, previewDelta);
 
           return (
             <div
               key={key}
-              className={`stat-row stat-row--${getStatTone(key, stats[key])} ${previewTone ? "stat-row--preview" : ""}`}
+              className={`stat-row ${target ? "is-goal" : ""} stat-row--${getStatTone(key, stats[key])} ${previewTone ? "stat-row--preview" : ""}`}
             >
               <div className="stat-row__top">
                 <StatLabel statKey={key} />
@@ -94,11 +99,12 @@ export const StatsPanel = ({ stats, title = "パラメータ", excludeKeys = [],
                       {formatPreviewDelta(previewDelta)}
                     </span>
                   )}
-                  <strong>{stats[key]}</strong>
+                  <strong>{value}</strong>
+                  {target && <small>{value >= target ? "✓" : "/"}{target}</small>}
                 </span>
               </div>
               <div className="stat-bar" aria-hidden="true">
-                <span style={{ width: `${getStatMeterPercent(key, stats[key])}%` }} />
+                <span style={{ width: `${target ? Math.min(100, value / target * 100) : getStatMeterPercent(key, value)}%` }} />
               </div>
             </div>
           );

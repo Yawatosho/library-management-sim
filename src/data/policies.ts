@@ -28,13 +28,13 @@ export const policies: Policy[] = [
   {
     id: "reform_push",
     name: "改革推進",
-    tagline: "DX・施設・研究支援 +15%",
+    tagline: "DX・施設・研究支援 +15%／疲労増加 +10%",
     description: "改革系の効果を強めますが、疲労増加も少し増えます。",
   },
   {
     id: "budget_saving",
     name: "財政再建",
-    tagline: "予算消費 -20%",
+    tagline: "予算消費 -20%／満足度上昇 -10%",
     description: "予算消費を抑えますが、満足度上昇は少し鈍ります。",
   },
 ];

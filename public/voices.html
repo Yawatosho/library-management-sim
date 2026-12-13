@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>司書さんのボイス一覧 ｜ University Library Maker</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f2e9;color:#193c34;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif}
+header{background:linear-gradient(95deg,#10382ff7 15%,#113a31e8 58%,#21443c77),url(assets/images/background.png) center 45%/cover;color:ivory;border-top:5px solid #d1ac60}
+main,.wrap{max-width:1050px;margin:auto;padding-inline:32px}
+.wrap{position:relative;overflow:hidden;padding-block:38px 32px}
+.wrap img{pointer-events:none;height:520px;position:absolute;right:12px;top:4px}
+small,.num,time{font-variant-numeric:tabular-nums}
+header small{font-weight:700;letter-spacing:2px;color:#efd398}
+h1{margin:9px 0;font:700 clamp(26px,4vw,40px) "Yu Mincho",serif}
+p{margin:0;font-size:14px;line-height:1.8}
+.controls{position:sticky;top:0;z-index:2;padding:16px 0;background:#f5f2e9;border-bottom:1px solid #cfcbbc}
+.player,.filters,.row,.name{display:flex;align-items:center;gap:12px}
+.player{background:#173d35;color:#fff9e5;border-radius:10px;padding:12px 16px}
+button,input,select{font:inherit;color:inherit}
+button,a,select{cursor:pointer}
+button,a{border:1px solid #cecbbf;border-radius:7px;background:#fffdf8;padding:10px;text-decoration:none;font-size:14px;font-weight:700}
+button:not(:disabled):hover,a:hover{border-color:#358170;background:#ecf6ec;color:#173d35}
+button:disabled{opacity:.55;cursor:default}
+#all{color:#173d35;background:#f1d18a;border:0;flex-shrink:0}
+#stop{background:transparent;color:#fff8df;border-color:#779489}
+#now{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.filters{padding-top:14px;flex-wrap:wrap}
+.filters button[aria-pressed=true]{color:#fff;background:#245447;border-color:#245447}
+.filters button{padding:8px 16px;border-radius:24px}
+input{width:240px;padding:9px 12px;border:1px solid #c5cabb;background:#fffdf9;border-radius:6px;min-width:0;margin-left:auto;font-size:15px}
+.row{border-bottom:1px solid #d9d7cb;padding:18px 12px;gap:18px;scroll-margin:175px 0 10px}
+.row[hidden]{display:none}.row.playing{background:#e1ede4;box-shadow:inset 4px 0 #2e735e}
+.num{color:#977637;font:italic 21px Georgia}
+.play{width:44px;height:44px;border-radius:50%;font-size:16px;flex-shrink:0;background:#1e5144;color:white;border:none}
+.playing .play{background:#dfbe72;color:#173d35}
+.copy{flex:1;min-width:0}
+.name{font-size:17px;font-weight:700;gap:10px;flex-wrap:wrap}
+.tag{font-size:12px;color:#516554;background:#e4e7db;border-radius:4px;padding:3px 7px}
+.copy p{margin-top:4px;color:#5b6f67;font-size:13px}
+a{color:#276956;font-size:12px}
+time{font-size:13px;color:#536b60}
+footer{padding:22px 0 40px;color:#627269;font-size:12px}
+@media(max-width:720px){
+main,.wrap{padding-inline:14px}.wrap{padding-block:24px}.wrap img{height:345px;right:-66px}
+header small{font-size:10px;letter-spacing:1px}header p{font-size:12px;max-width:65%}h1{font-size:22px}
+.filters{gap:6px;padding-top:8px}.filters button{padding:7px 10px;font-size:13px}
+input{order:5;width:100%;font-size:16px}
+.player{gap:8px;padding:9px}.player button{padding:9px;font-size:12px}
+#now{font-size:13px}.row{padding:16px 4px;gap:8px;scroll-margin-top:205px}
+.row time{display:none}.name{font-size:15px;gap:4px}.num{font-size:16px}.tag{font-size:11px}
+.play{width:38px;height:38px}.copy p{font-size:12px}.row a{padding:10px 6px}
+.controls{padding:8px 0}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap"><small>UNIVERSITY LIBRARY MAKER</small><h1>司書さんのボイス一覧</h1>
+<p>全32本　／　Irodori-TTS<br>セリフと使用場面を確認できます。</p>
+<img src="assets/images/librarian_explain.png" alt=""></div></header>
+<main>
+<section class="controls">
+<div class="player">
+<button id="all">▶ 連続再生</button>
+<span id="now" role="status">ボイスを選択</span>
+<button id="stop" disabled>■ 停止</button>
+</div>
+<div class="filters">
+<button aria-pressed="true">すべて</button><button>基本</button><button>追加</button><button>演出</button><button>新録</button>
+<small id="count"></small>
+<input type="search" placeholder="セリフ・用途・番号で検索" aria-label="ボイスを検索">
+</div>
+</section>
+<div id="list"></div>
+<footer>48 kHz / WAV　・　ゲームの設定やセーブデータには影響しません。</footer>
+</main>
+<script>
+const durations={"lib_01": 0.97, "lib_02": 1.08, "lib_03": 1.57, "lib_04": 1.03, "lib_05": 1.86, "lib_06": 1.5, "lib_07": 1.65, "lib_08": 2.18, "lib_09": 1.22, "lib_10": 2.36, "lib_11": 2.17, "lib_12": 3.14, "lib_13": 1.83, "lib_14": 1.85, "lib_15": 1.47, "lib_16": 1.28, "lib_17": 1.75, "lib_18": 1.51, "lib_19": 1.64, "lib_20": 1.79, "lib_21": 2.79, "lib_22": 2.81, "lib_23": 2.17, "lib_24": 2.31, "lib_25": 1.52, "lib_26": 1.19, "lib_27": 2.33, "lib_28": 1.66, "lib_29": 2.27, "lib_30": 1.55, "lib_31": 1.59, "lib_32": 2.12};
+const clips=[
+  [
+    "lib_01",
+    "基本",
+    "初対面",
+    "はじめまして。",
+    "オープニングの最初の一言"
+  ],
+  [
+    "lib_02",
+    "基本",
+    "再開",
+    "おかえりなさい。",
+    "「続きから」で通常の運営に戻るとき"
+  ],
+  [
+    "lib_03",
+    "基本",
+    "方針",
+    "はい、わかりました。",
+    "重点方針を決めたとき"
+  ],
+  [
+    "lib_04",
+    "基本",
+    "行動",
+    "いいですね。",
+    "季節の効果がある行動を選んだとき"
+  ],
+  [
+    "lib_05",
+    "基本",
+    "相談",
+    "ひとつ、ご相談です。",
+    "予算返還、寄贈、開館延長など選択肢の提示"
+  ],
+  [
+    "lib_06",
+    "基本",
+    "朗報",
+    "うれしいお知らせです。",
+    "寄贈資料、地域ニュース、学生ボランティア"
+  ],
+  [
+    "lib_07",
+    "基本",
+    "トラブル",
+    "あっ、これは……。",
+    "空調トラブル、水濡れ、システム障害"
+  ],
+  [
+    "lib_08",
+    "基本",
+    "注意",
+    "少し、気になりますね。",
+    "予算不足、疲労や信頼の悪化"
+  ],
+  [
+    "lib_09",
+    "基本",
+    "達成",
+    "やりましたね！",
+    "年度重点課題の達成、育成項目の初の120到達"
+  ],
+  [
+    "lib_10",
+    "基本",
+    "年度末",
+    "一年間、おつかれさまでした。",
+    "1・2年目の年度末評価"
+  ],
+  [
+    "lib_11",
+    "基本",
+    "中断",
+    "また、一緒に始めましょう。",
+    "財政破綻、職員崩壊などでのゲームオーバー"
+  ],
+  [
+    "lib_12",
+    "基本",
+    "最終評価",
+    "三年間、本当におつかれさまでした。",
+    "S〜E共通の最終評価画面"
+  ],
+  [
+    "lib_13",
+    "追加",
+    "開始",
+    "それでは、始めましょう。",
+    "導入を終えて運営を始めるとき"
+  ],
+  [
+    "lib_14",
+    "追加",
+    "方針",
+    "ええ、その方針で。",
+    "どの重点方針でも決定時に使える"
+  ],
+  [
+    "lib_15",
+    "追加",
+    "再検討",
+    "ゆっくり決めましょう。",
+    "選択中の行動をすべて外したとき"
+  ],
+  [
+    "lib_16",
+    "追加",
+    "相談",
+    "どうしましょうか。",
+    "学習スペースの使い分け、新システム導入"
+  ],
+  [
+    "lib_17",
+    "追加",
+    "朗報",
+    "ふふっ、よかった。",
+    "良い反響、警戒状態の解消"
+  ],
+  [
+    "lib_18",
+    "追加",
+    "トラブル",
+    "困りましたね……。",
+    "電子ジャーナルの値上げ、職員の欠員、騒音苦情"
+  ],
+  [
+    "lib_19",
+    "追加",
+    "職員ケア",
+    "ひと息、つきましょう。",
+    "休息や業務見直しで疲労を軽減したとき"
+  ],
+  [
+    "lib_20",
+    "追加",
+    "月末",
+    "今月のご報告です。",
+    "月次レポートを開くとき"
+  ],
+  [
+    "lib_21",
+    "演出",
+    "利用者の声",
+    "図書館に、こんな声が届いています。",
+    "開館時間の要望、学習スペースへの意見"
+  ],
+  [
+    "lib_22",
+    "演出",
+    "資料",
+    "どんな本が届くか、楽しみですね。",
+    "図書購入を選んだとき"
+  ],
+  [
+    "lib_23",
+    "演出",
+    "新年度",
+    "また、春が来ましたね。",
+    "2・3年目の4月にロビーへ戻ったとき"
+  ],
+  [
+    "lib_24",
+    "演出",
+    "エピローグ",
+    "ご一緒できて、うれしかったです。",
+    "全ランクのエピローグ、スタッフロール直前"
+  ],
+  [
+    "lib_25",
+    "新録",
+    "月末",
+    "今月のまとめです。",
+    "月次レポートを開くとき"
+  ],
+  [
+    "lib_26",
+    "新録",
+    "月末",
+    "こちらをどうぞ。",
+    "月次レポートを開くとき"
+  ],
+  [
+    "lib_27",
+    "新録",
+    "月末",
+    "今月も、おつかれさまでした。",
+    "月次レポートを開くとき"
+  ],
+  [
+    "lib_28",
+    "新録",
+    "月末",
+    "一緒に振り返りましょう。",
+    "月次レポートを開くとき"
+  ],
+  [
+    "lib_29",
+    "新録",
+    "春",
+    "春の足音が聞こえますね。",
+    "3月に入ったとき"
+  ],
+  [
+    "lib_30",
+    "新録",
+    "夏",
+    "夏が来ましたね。",
+    "6月に入ったとき"
+  ],
+  [
+    "lib_31",
+    "新録",
+    "秋",
+    "読書の秋ですね。",
+    "9月に入ったとき"
+  ],
+  [
+    "lib_32",
+    "新録",
+    "冬",
+    "すっかり寒くなりましたね。",
+    "12月に入ったとき"
+  ]
+];
+const $=id=>document.getElementById(id);
+const search=document.querySelector('input');
+const filters=[...document.querySelectorAll('.filters button')];
+const player=new Audio();
+let category='すべて',active=null,queue=[],timer;
+const source=id=>'assets/voice/'+id+'.wav';
+const rows=clips.map(([id,group,tag,text,use])=>{
+  const row=document.createElement('article');
+  row.className='row';
+  row.innerHTML='<span class="num">'+id.slice(-2)+'</span><button class="play">▶</button>'+
+    '<div class="copy"><div class="name">'+text+'<span class="tag">'+tag+'</span></div><p>'+use+'</p></div>'+
+    '<time>'+durations[id].toFixed(2)+' 秒</time><a href="'+source(id)+'" download>WAV ↓</a>';
+  row.querySelector('button').onclick=()=>{if(active===id)stop();else{stop();play(id)}};
+  $('list').append(row);
+  return row;
+});
+function mark(){
+  clips.forEach(([id,,,text],i)=>{
+    const chosen=id===active,b=rows[i].querySelector('button');
+    rows[i].classList.toggle('playing',chosen);
+    b.textContent=chosen?'■':'▶';
+    b.setAttribute('aria-label',(chosen?'停止　':'再生　')+text);
+  });
+  $('stop').disabled=!active;
+}
+function stop(message='停止しました'){
+  clearTimeout(timer);queue=[];active=null;player.pause();mark();$('now').textContent=message;
+}
+function play(id){
+  const i=clips.findIndex(c=>c[0]===id);
+  active=id;mark();$('now').textContent=id.slice(-2)+'　'+clips[i][3];
+  rows[i].scrollIntoView({block:'nearest'});
+  player.src=source(id);
+  player.play().catch(()=>{if(active===id)stop('再生できませんでした　'+id)});
+}
+player.onended=()=>{
+  if(!queue.length)return stop('再生が終わりました');
+  timer=setTimeout(()=>play(queue.shift()),450);
+};
+$('stop').onclick=()=>stop();
+const visible=()=>clips.filter((c,i)=>!rows[i].hidden);
+$('all').onclick=()=>{stop();queue=visible().map(c=>c[0]);if(queue.length)play(queue.shift())};
+function filter(){
+  if(active)stop();
+  const term=search.value.trim().toLowerCase();
+  clips.forEach((c,i)=>rows[i].hidden=(category!=='すべて'&&c[1]!==category)||!c.join(' ').toLowerCase().includes(term));
+  filters.forEach(b=>b.setAttribute('aria-pressed',String(b.textContent===category)));
+  $('count').textContent=visible().length+' 件';
+  $('all').disabled=!visible().length;
+}
+filters.forEach(b=>b.onclick=()=>{category=b.textContent;filter()});
+search.oninput=filter;
+window.addEventListener('pagehide',()=>stop());
+mark();filter();
+</script>
+</body></html>

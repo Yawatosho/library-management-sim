@@ -1,15 +1,17 @@
+import { useReportVoice } from "../game/voices";
+import { FullscreenButton } from "./FullscreenButton";
 import type { CSSProperties, Dispatch } from "react";
 import { useEffect, useRef, useState } from "react";
-import { commandById } from "../data/commands";
+import { forecastMonth } from "../game/eventResolver";
 import { milestoneEventById } from "../data/milestoneEvents";
 import { policyById } from "../data/policies";
 import { seasonalEventByMonth } from "../data/seasonalEvents";
-import { calculateAppliedCommand, finalEvaluationTarget, formatEffect, getYearMonth, statKeys } from "../game/calculations";
+import { finalEvaluationTarget, statLabels, formatEffect, getYearMonth, statKeys } from "../game/calculations";
 import { evaluateAnnualObjective } from "../game/annualObjectives";
 import type { GameAction } from "../game/reducer";
 import { getSeason, seasonMeta } from "../game/seasons";
 import { playSoundEffect } from "../game/soundEffects";
-import type { CommandId, GameState, StatKey } from "../game/types";
+import type { GameState, StatKey } from "../game/types";
 import { CommandPanel } from "./CommandPanel";
 import { AnnualObjectiveBadge, AnnualObjectiveModal } from "./AnnualObjectivePanel";
 import { getMonthTransitionDuration } from "./MonthTransition";
@@ -17,6 +19,14 @@ import { PolicyModal } from "./PolicyModal";
 import { ResultModal } from "./ResultModal";
 import { SeasonalBgm } from "./SeasonalBgm";
 import { StatsPanel } from "./StatsPanel";
+
+// Midpoint between the eyes, measured on the centered 240 × 1000 crop of a 750 × 1000 reference canvas.
+// Each row uses the same normalized frame, including the transparent margins.
+const librarianEyes = {
+  librarian: { normal: [137, 114], explain: [138, 107], cheer: [141, 114], worried: [124, 112] },
+  librarian_summer: { normal: [137, 114], explain: [144, 108], cheer: [132, 113], worried: [129, 119] },
+  librarian_winter: { normal: [137, 114], explain: [136, 112], cheer: [130, 112], worried: [130, 110] },
+} as const;
 
 interface MainScreenProps {
   state: GameState;
@@ -87,7 +97,7 @@ const StatusPill = ({
         <span className="material-symbols-rounded status-pill__icon" aria-hidden="true">
           {icon}
         </span>
-        {label}
+        {label}{previewDelta ? "予測" : ""}
       </span>
       <span className="status-pill__value">
         <strong>{value}</strong>
@@ -122,7 +132,8 @@ export const MainScreen = ({ state, dispatch }: MainScreenProps) => {
   const [randomEventImageFailed, setRandomEventImageFailed] = useState(false);
   const [policyModalOpen, setPolicyModalOpen] = useState(false);
   const [objectiveModalOpen, setObjectiveModalOpen] = useState(false);
-  const [previewCommandId, setPreviewCommandId] = useState<CommandId | null>(null);
+  const eventRef = useRef<HTMLElement>(null);
+  const [planExpanded, setPlanExpanded] = useState(false);
   const [viewedRandomEventKey, setViewedRandomEventKey] = useState<string | null>(null);
   const [isMonthTransitioning, setIsMonthTransitioning] = useState(false);
   const [mobilePanel, setMobilePanel] = useState<MobileManagementPanel>("commands");
@@ -152,31 +163,35 @@ export const MainScreen = ({ state, dispatch }: MainScreenProps) => {
     state.lastResult?.randomEvent !== undefined &&
     randomEventKey !== null &&
     viewedRandomEventKey !== randomEventKey;
+  const visibleReport = showRandomEventScene ? null : state.lastResult;
+  useReportVoice(visibleReport, isMonthTransitioning);
   const activeRandomEvent = showRandomEventScene ? state.lastResult?.randomEvent : null;
   const activeRandomEventChoices =
     activeRandomEvent?.event.choices && !activeRandomEvent.choiceId
       ? activeRandomEvent.event.choices
       : null;
   const activeRandomEventEffects = activeRandomEvent ? effectList(activeRandomEvent.effects) : [];
-  const previewEffects: Partial<Record<StatKey, number>> = (() => {
-    if (previewCommandId === null) {
-      return {};
-    }
+  const forecast = state.selectedPolicyId && !interactionLocked ? forecastMonth(state) : null;
+  const projected = forecast?.monthlyStats ?? state.stats;
+  const previewEffects: Partial<Record<StatKey, number>> = {};
+  for (const key of statKeys) {
+    const delta = projected[key] - state.stats[key];
+    if (delta) previewEffects[key] = delta;
+  }
 
-    if (state.selectedPolicyId) {
-      const applied = calculateAppliedCommand(
-        previewCommandId,
-        state.selectedPolicyId,
-        month,
-        state.stats.staffMorale,
-        state.stats,
-      );
-      return { budget: applied.budgetDelta, ...applied.effects };
+  useEffect(() => {
+    if (!activeRandomEvent && !milestoneEvent) return;
+    const panel = eventRef.current;
+    panel?.focus({ preventScroll: true });
+    if (window.matchMedia("(max-width: 820px)").matches) {
+      panel?.scrollIntoView({ block: "start" });
     }
+  }, [activeRandomEvent, milestoneEvent]);
 
-    const command = commandById[previewCommandId];
-    return { budget: -command.budgetCost, ...command.effects };
-  })();
+  useEffect(() => {
+    setPlanExpanded(false);
+  }, [state.turn, interactionLocked]);
+
   const backgroundUrl = `${import.meta.env.BASE_URL}assets/images/background.png`;
   const librarianImagePrefix =
     season === "summer"
@@ -184,12 +199,13 @@ export const MainScreen = ({ state, dispatch }: MainScreenProps) => {
       : season === "winter"
         ? "librarian_winter"
         : "librarian";
-  const librarianExpression = ["cheer", "worried", "explain"].includes(state.assistant.expression)
-    ? state.assistant.expression
-    : null;
-  const librarianImageName = librarianExpression
-    ? `${librarianImagePrefix}_${librarianExpression}.png`
-    : `${librarianImagePrefix}.png`;
+  const { expression } = state.assistant;
+  const portrait = expression === "cheer" || expression === "worried" || expression === "explain"
+    ? expression : "normal";
+  const librarianImageName = portrait === "normal"
+    ? `${librarianImagePrefix}.png`
+    : `${librarianImagePrefix}_${portrait}.png`;
+  const [eyeX, eyeY] = librarianEyes[librarianImagePrefix][librarianExpressionImageFailed ? "normal" : portrait];
   const librarianUrl = `${import.meta.env.BASE_URL}assets/images/${librarianImageName}`;
   const librarianFallbackUrl = `${import.meta.env.BASE_URL}assets/images/${librarianImagePrefix}.png`;
   const displayedLibrarianUrl = librarianExpressionImageFailed ? librarianFallbackUrl : librarianUrl;
@@ -270,7 +286,6 @@ export const MainScreen = ({ state, dispatch }: MainScreenProps) => {
     if (!milestoneEvent) return;
     setPolicyModalOpen(false);
     setObjectiveModalOpen(false);
-    setPreviewCommandId(null);
   }, [milestoneEvent]);
 
   useEffect(() => {
@@ -357,26 +372,26 @@ export const MainScreen = ({ state, dispatch }: MainScreenProps) => {
           <StatusPill
             icon="account_balance_wallet"
             label="予算"
-            value={state.stats.budget}
-            meterValue={state.stats.budget}
+            value={projected.budget}
+            meterValue={projected.budget}
             previewDelta={previewEffects.budget}
             previewTone={getHudPreviewTone("budget", previewEffects.budget)}
-            className={`${getStatusClass(state.stats.budget, 5, 20)} status-pill--meter`}
+            className={`${getStatusClass(projected.budget, 5, 20)} status-pill--meter`}
           />
           <StatusPill
             icon="battery_alert"
             label="職員疲労"
-            value={state.stats.staffFatigue}
-            meterValue={state.stats.staffFatigue}
+            value={projected.staffFatigue}
+            meterValue={projected.staffFatigue}
             previewDelta={previewEffects.staffFatigue}
             previewTone={getHudPreviewTone("staffFatigue", previewEffects.staffFatigue)}
-            className={`${getStatusClass(state.stats.staffFatigue, 80, 60, true)} status-pill--meter`}
+            className={`${getStatusClass(projected.staffFatigue, 80, 60, true)} status-pill--meter`}
           />
           <StatusPill
             icon="volunteer_activism"
             label="職員士気"
-            value={state.stats.staffMorale}
-            meterValue={state.stats.staffMorale / finalEvaluationTarget * 100}
+            value={projected.staffMorale}
+            meterValue={projected.staffMorale / finalEvaluationTarget * 100}
             previewDelta={previewEffects.staffMorale}
             previewTone={
               previewEffects.staffMorale === undefined || previewEffects.staffMorale === 0
@@ -385,7 +400,7 @@ export const MainScreen = ({ state, dispatch }: MainScreenProps) => {
                   ? "good"
                   : "bad"
             }
-            className={`${getStatusClass(state.stats.staffMorale, 20, 40)} status-pill--meter`}
+            className={`${getStatusClass(projected.staffMorale, 20, 40)} status-pill--meter`}
           />
         </section>
 
@@ -397,6 +412,7 @@ export const MainScreen = ({ state, dispatch }: MainScreenProps) => {
             variant="topbar"
           />
           <div className="topbar__actions">
+            <FullscreenButton />
             <SeasonalBgm season={season} />
             <button type="button" className="ghost-button sim-utility-button" onClick={() => dispatch({ type: "OPEN_HELP" })}>
               <span className="material-symbols-rounded" aria-hidden="true">menu_book</span>
@@ -417,6 +433,7 @@ export const MainScreen = ({ state, dispatch }: MainScreenProps) => {
 
       {mobileCompactHudVisible && (
         <section className="mobile-compact-hud" aria-label="運営状況の概要">
+          <p>{year}年目 {month}月　{seasonalEvent?.effectNote}</p>
           <button type="button" onClick={() => setPolicyModalOpen(true)} disabled={interactionLocked}>
             <span className="material-symbols-rounded" aria-hidden="true">flag</span>
             <span><small>方針</small><strong>{selectedPolicyName}</strong></span>
@@ -454,17 +471,18 @@ export const MainScreen = ({ state, dispatch }: MainScreenProps) => {
               playSoundEffect("ui_cancel");
               dispatch({ type: "CLEAR_COMMANDS" });
             }}
-            onPreviewChange={setPreviewCommandId}
+            month={month}
+            staffMorale={state.stats.staffMorale}
             disabled={interactionLocked}
           />
         </aside>
 
         <section className="sim-stage" aria-label="図書館ロビー">
           <div className="sim-stage__shade" aria-hidden="true" />
-          {seasonalEvent && (
+          {seasonalEvent && !activeRandomEvent && !milestoneEvent && (
             <section className="month-event sim-stage__event">
               <div>
-                <span>月次レポート</span>
+                <span>今月の見どころ</span>
                 <h2>{seasonalEvent.title}</h2>
               </div>
               <p>{seasonalEvent.description}</p>
@@ -509,6 +527,7 @@ export const MainScreen = ({ state, dispatch }: MainScreenProps) => {
               {!librarianImageFailed ? (
                 <img
                   src={displayedLibrarianUrl}
+                  style={{ transform: `translate(${(137 - eyeX) / 750 * 100}%, ${(114 - eyeY) / 1000 * 100}%)` }}
                   alt="司書さん"
                   onError={() => {
                     if (displayedLibrarianUrl !== librarianFallbackUrl) {
@@ -531,12 +550,17 @@ export const MainScreen = ({ state, dispatch }: MainScreenProps) => {
           <StatsPanel
             stats={state.stats}
             title="育成パラメータ"
+            objectives={annualObjective.conditions}
+            planning={!!forecast}
             excludeKeys={["budget", "staffFatigue", "staffMorale"]}
             previewEffects={previewEffects}
           />
         </aside>
 
         <footer
+          ref={eventRef}
+          tabIndex={activeRandomEvent || milestoneEvent ? -1 : undefined}
+          aria-live="polite"
           className={`dialogue-window ${
             activeRandomEvent
               ? `dialogue-window--event dialogue-window--event-${activeRandomEvent.event.tone}`
@@ -643,6 +667,20 @@ export const MainScreen = ({ state, dispatch }: MainScreenProps) => {
 
       {!interactionLocked && mobilePanel === "commands" && mobileActionPanelVisible && (
         <div className="mobile-turn-dock" aria-label="今月の行動を決定">
+          {forecast && (
+            <div className="mobile-plan">
+              <button type="button" aria-expanded={planExpanded} onClick={() => setPlanExpanded(!planExpanded)}>
+                月末予測　予算 {projected.budget}　疲労 {projected.staffFatigue}　士気 {projected.staffMorale} {planExpanded ? "▾" : "▴"}
+              </button>
+              {planExpanded && <div className="mobile-plan__details">
+                {statKeys.filter(key => previewEffects[key] || annualObjective.conditions.some(c => c.key === key)).map(key => {
+                  const target = annualObjective.conditions.find(c => c.key === key)?.target;
+                  return <span key={key}>{statLabels[key]} {state.stats[key]} → <b>{projected[key]}</b>{target && ` / 目標${target}`}</span>;
+                })}
+                <small>季節効果込み</small>
+              </div>}
+            </div>
+          )}
           <button
             type="button"
             className="mobile-turn-dock__clear"
@@ -657,7 +695,7 @@ export const MainScreen = ({ state, dispatch }: MainScreenProps) => {
             <span className="material-symbols-rounded" aria-hidden="true">deselect</span>
           </button>
           <div className="mobile-turn-dock__ap" aria-label={`残りAP ${state.apRemaining} / 3`}>
-            <small>残りAP</small>
+            <small>残り {state.apRemaining} / 3 AP</small>
             <span>
               {[0, 1, 2].map((index) => <i key={index} className={index < state.apRemaining ? "is-active" : ""} />)}
             </span>
@@ -691,7 +729,7 @@ export const MainScreen = ({ state, dispatch }: MainScreenProps) => {
         <AnnualObjectiveModal result={annualObjective} onClose={() => setObjectiveModalOpen(false)} />
       )}
       <ResultModal
-        result={showRandomEventScene ? null : state.lastResult}
+        result={visibleReport}
         transition={monthTransition}
         isClosing={isMonthTransitioning}
         onClose={dismissResultWithMonthTransition}

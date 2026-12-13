@@ -144,11 +144,10 @@ const finalizeMonthlyStats = (
   };
 };
 
-export const resolveTurn = (state: GameState, rng = Math.random): ResolvedTurn => {
-  if (!state.selectedPolicyId) {
-    throw new Error("Policy must be selected before resolving a turn.");
-  }
-
+// Keep the planning screen and execution identical up to the first random draw.
+export const forecastMonth = (state: GameState) => {
+  const policyId = state.selectedPolicyId;
+  if (!policyId) throw new Error("Policy must be selected before forecasting a turn.");
   const statsBefore = { ...state.stats };
   const { year, month } = getYearMonth(state.turn);
   let monthlyStats = { ...state.stats };
@@ -156,7 +155,7 @@ export const resolveTurn = (state: GameState, rng = Math.random): ResolvedTurn =
   const appliedCommands = state.selectedCommandIds.map((commandId) => {
     const applied = calculateAppliedCommand(
       commandId,
-      state.selectedPolicyId!,
+      policyId,
       month,
       state.stats.staffMorale,
       monthlyStats,
@@ -170,6 +169,14 @@ export const resolveTurn = (state: GameState, rng = Math.random): ResolvedTurn =
 
   const seasonalEffects = resolveMonthlySeasonalEffects(month, commands, monthlyStats);
   monthlyStats = applyEffects(monthlyStats, seasonalEffects);
+
+  return { year, month, statsBefore, monthlyStats, appliedCommands, seasonalEffects };
+};
+
+export const resolveTurn = (state: GameState, rng = Math.random): ResolvedTurn => {
+  const forecast = forecastMonth(state);
+  const { year, month, statsBefore, appliedCommands, seasonalEffects } = forecast;
+  let monthlyStats = forecast.monthlyStats;
 
   const randomEvent =
     state.debugRandomEventMode === "disable"

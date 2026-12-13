@@ -9,10 +9,24 @@ type ScreenBgmId = "report" | "ending" | "gameover";
 export type GameBgmId = SeasonId | ScreenBgmId;
 
 const BGM_VOLUME = 0.34;
+export const AUDIO_MUTED = "library-management-sim:muted";
 const BGM_PREF_KEY = "library-management-sim.bgm.enabled.v1";
 let sharedAudio: HTMLAudioElement | null = null;
 let sharedFadeFrame: number | null = null;
 let sharedTrackRequest = 0;
+
+let baseVolume = 0;
+let speaking = false;
+
+const applyVolume = (level: number) => {
+  baseVolume = level;
+  if (sharedAudio) sharedAudio.volume = level * (speaking ? 0.45 : 1);
+};
+
+export const setSpeaking = (value: boolean) => {
+  speaking = value;
+  applyVolume(baseVolume);
+};
 
 const getSharedAudio = () => {
   if (!sharedAudio) {
@@ -39,13 +53,13 @@ const fadeSharedAudio = (
   onDone?: () => void,
 ) => {
   clearSharedFade();
-  const startVolume = audio.volume;
+  const startVolume = audio === sharedAudio ? baseVolume : audio.volume;
   const startedAt = window.performance.now();
 
   const step = (time: number) => {
     const progress = Math.max(0, Math.min(1, (time - startedAt) / duration));
     const nextVolume = startVolume + (targetVolume - startVolume) * progress;
-    audio.volume = Math.max(0, Math.min(1, nextVolume));
+    applyVolume(Math.max(0, Math.min(1, nextVolume)));
 
     if (progress < 1) {
       sharedFadeFrame = window.requestAnimationFrame(step);
@@ -124,7 +138,7 @@ const switchSharedTrack = (
       audio.dataset.track = trackId;
       audio.src = trackUrl;
       audio.currentTime = 0;
-      audio.volume = 0;
+      applyVolume(0);
     }
 
     try {
@@ -155,6 +169,7 @@ export const loadBgmPreference = () => {
 export const saveBgmPreference = (enabled: boolean) => {
   if (typeof window === "undefined") return;
   window.localStorage.setItem(BGM_PREF_KEY, enabled ? "on" : "off");
+  if (!enabled) window.dispatchEvent(new Event(AUDIO_MUTED));
 };
 
 export const BgmPreferenceButton = () => {
@@ -163,7 +178,7 @@ export const BgmPreferenceButton = () => {
   const handleToggle = () => {
     const nextEnabled = !enabled;
     setEnabled(nextEnabled);
-    window.localStorage.setItem(BGM_PREF_KEY, nextEnabled ? "on" : "off");
+    saveBgmPreference(nextEnabled);
     if (!nextEnabled) stopSeasonalBgm();
   };
 
@@ -173,10 +188,10 @@ export const BgmPreferenceButton = () => {
       className={`ghost-button bgm-button bgm-preference-button ${enabled ? "is-enabled" : ""}`}
       onClick={handleToggle}
       aria-pressed={enabled}
-      title="オープニング以降のBGMのON/OFF"
+      title="オープニング以降のBGM・ボイスのON/OFF"
     >
       <span className="material-symbols-rounded" aria-hidden="true">{enabled ? "volume_up" : "volume_off"}</span>
-      {enabled ? "BGM ON" : "BGM OFF"}
+      BGM <span className="bgm-state">{enabled ? "ON" : "OFF"}</span>
     </button>
   );
 };
@@ -202,7 +217,7 @@ export const stopSeasonalBgm = () => {
 
   clearSharedFade();
   sharedAudio.pause();
-  sharedAudio.volume = 0;
+  applyVolume(0);
 };
 
 export const SeasonalBgm = ({ season }: SeasonalBgmProps) => {
@@ -233,10 +248,6 @@ export const SeasonalBgm = ({ season }: SeasonalBgmProps) => {
   };
 
   useEffect(() => {
-    window.localStorage.setItem(BGM_PREF_KEY, enabled ? "on" : "off");
-  }, [enabled]);
-
-  useEffect(() => {
     if (!enabled) {
       stopBgm();
       return;
@@ -254,16 +265,17 @@ export const SeasonalBgm = ({ season }: SeasonalBgmProps) => {
 
   const handleToggle = () => {
     if (enabled && !needsGesture) {
+      saveBgmPreference(false);
       setEnabled(false);
-      stopBgm();
       return;
     }
 
-    setEnabled(true);
-    playSeason(500);
+    saveBgmPreference(true);
+    if (enabled) playSeason(500);
+    else setEnabled(true);
   };
 
-  const label = !enabled ? "BGM OFF" : needsGesture ? "BGM開始" : "BGM ON";
+  const label = !enabled ? "OFF" : needsGesture ? "開始" : "ON";
   const icon = !enabled ? "volume_off" : needsGesture ? "play_circle" : "volume_up";
 
   return (
@@ -272,10 +284,10 @@ export const SeasonalBgm = ({ season }: SeasonalBgmProps) => {
       className={`ghost-button bgm-button ${enabled && !needsGesture ? "is-playing" : ""}`}
       onClick={handleToggle}
       aria-pressed={enabled && !needsGesture}
-      title={needsGesture ? "クリックするとBGMを再生します" : "BGMのON/OFF"}
+      title={needsGesture ? "クリックするとBGMを再生します" : "BGM・ボイスのON/OFF"}
     >
       <span className="material-symbols-rounded" aria-hidden="true">{icon}</span>
-      {label}
+      BGM <span className="bgm-state">{label}</span>
     </button>
   );
 };
