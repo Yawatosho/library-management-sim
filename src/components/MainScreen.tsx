@@ -1,3 +1,4 @@
+import { eventImageUrl } from "../game/eventImages";
 import { useReportVoice } from "../game/voices";
 import { FullscreenButton } from "./FullscreenButton";
 import type { CSSProperties, Dispatch } from "react";
@@ -209,9 +210,6 @@ export const MainScreen = ({ state, dispatch }: MainScreenProps) => {
   const librarianUrl = `${import.meta.env.BASE_URL}assets/images/${librarianImageName}`;
   const librarianFallbackUrl = `${import.meta.env.BASE_URL}assets/images/${librarianImagePrefix}.webp`;
   const displayedLibrarianUrl = librarianExpressionImageFailed ? librarianFallbackUrl : librarianUrl;
-  const randomEventImageUrl = activeRandomEvent
-    ? `${import.meta.env.BASE_URL}assets/images/random-events/${activeRandomEvent.event.imageId ?? activeRandomEvent.event.id}.webp`
-    : "";
   const milestoneEventImageUrl = milestoneEvent
     ? `${import.meta.env.BASE_URL}assets/images/${milestoneEvent.imageName}`
     : "";
@@ -497,7 +495,8 @@ export const MainScreen = ({ state, dispatch }: MainScreenProps) => {
             >
               {!randomEventImageFailed ? (
                 <img
-                  src={randomEventImageUrl}
+                  key={randomEventKey}
+                  src={eventImageUrl(activeRandomEvent.event)}
                   alt={activeRandomEvent.event.title}
                   onError={() => setRandomEventImageFailed(true)}
                 />
