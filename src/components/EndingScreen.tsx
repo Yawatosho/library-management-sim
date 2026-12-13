@@ -48,13 +48,13 @@ export const EndingScreen = ({ ending, stats, onTitle }: EndingScreenProps) => {
   const [creditsComplete, setCreditsComplete] = useState(false);
   const creditsTimerRef = useRef<number | null>(null);
   const rank = ending.rank.toLowerCase();
-  const backgroundUrl = `${import.meta.env.BASE_URL}assets/images/background.png`;
-  const librarianUrl = `${import.meta.env.BASE_URL}assets/images/librarian.png`;
-  const endingImageUrl = `${import.meta.env.BASE_URL}assets/images/endings/rank-${rank}.png`;
+  const backgroundUrl = `${import.meta.env.BASE_URL}assets/images/background.webp`;
+  const librarianUrl = `${import.meta.env.BASE_URL}assets/images/librarian.webp`;
+  const endingImageUrl = `${import.meta.env.BASE_URL}assets/images/endings/rank-${rank}.webp`;
   const style = { "--year-end-background": `url(${backgroundUrl})` } as CSSProperties;
   const annualObjective = ending.annualObjective ?? evaluateAnnualObjective(3, stats);
   const creditMemoryImages = useMemo(() => {
-    const images = [...new Set(randomEvents.map((event) => `${event.imageId ?? event.id}.png`))];
+    const images = [...new Set(randomEvents.map((event) => `${event.imageId ?? event.id}.webp`))];
     for (let index = images.length - 1; index > 0; index -= 1) {
       const swapIndex = Math.floor(Math.random() * (index + 1));
       [images[index], images[swapIndex]] = [images[swapIndex]!, images[index]!];

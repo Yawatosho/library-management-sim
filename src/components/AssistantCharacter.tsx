@@ -18,7 +18,8 @@ const expressionLabels: Record<AssistantExpression, string> = {
 
 export const AssistantCharacter = ({ expression, message }: AssistantCharacterProps) => {
   const [imageFailed, setImageFailed] = useState(false);
-  const imageUrl = `${import.meta.env.BASE_URL}assets/images/librarian_${expression}.png`;
+  const suffix = ["explain", "cheer", "worried"].includes(expression) ? `_${expression}` : "";
+  const imageUrl = `${import.meta.env.BASE_URL}assets/images/librarian${suffix}.webp`;
 
   useEffect(() => {
     setImageFailed(false);

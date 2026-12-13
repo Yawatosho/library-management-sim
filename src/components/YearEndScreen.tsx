@@ -65,8 +65,8 @@ export const YearEndScreen = ({ result, onContinue }: YearEndScreenProps) => {
     .filter((entry): entry is [StatKey, number] => entry[1] !== undefined && entry[1] !== 0)
     .map(([key, value]) => formatEffect(key, value));
   const budgetDelta = result.nextBudget - result.baseBudget;
-  const backgroundUrl = `${import.meta.env.BASE_URL}assets/images/background.png`;
-  const librarianUrl = `${import.meta.env.BASE_URL}assets/images/librarian.png`;
+  const backgroundUrl = `${import.meta.env.BASE_URL}assets/images/background.webp`;
+  const librarianUrl = `${import.meta.env.BASE_URL}assets/images/librarian.webp`;
   const style = { "--year-end-background": `url(${backgroundUrl})` } as CSSProperties;
   const statsBefore = result.statsBefore ?? (result.year === 1 ? initialStats : result.statsAfter);
   const annualObjective = result.annualObjective ?? evaluateAnnualObjective(result.year, result.statsAfter);

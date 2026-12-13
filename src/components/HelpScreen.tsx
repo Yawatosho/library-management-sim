@@ -57,8 +57,8 @@ const helpChapters = [
 ] as const;
 
 export const HelpScreen = ({ onBack }: HelpScreenProps) => {
-  const backgroundUrl = `${import.meta.env.BASE_URL}assets/images/background.png`;
-  const librarianUrl = `${import.meta.env.BASE_URL}assets/images/librarian.png`;
+  const backgroundUrl = `${import.meta.env.BASE_URL}assets/images/background.webp`;
+  const librarianUrl = `${import.meta.env.BASE_URL}assets/images/librarian.webp`;
   const style = { "--help-background": `url(${backgroundUrl})` } as CSSProperties;
 
   return (

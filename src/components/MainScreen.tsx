@@ -192,7 +192,7 @@ export const MainScreen = ({ state, dispatch }: MainScreenProps) => {
     setPlanExpanded(false);
   }, [state.turn, interactionLocked]);
 
-  const backgroundUrl = `${import.meta.env.BASE_URL}assets/images/background.png`;
+  const backgroundUrl = `${import.meta.env.BASE_URL}assets/images/background.webp`;
   const librarianImagePrefix =
     season === "summer"
       ? "librarian_summer"
@@ -203,14 +203,14 @@ export const MainScreen = ({ state, dispatch }: MainScreenProps) => {
   const portrait = expression === "cheer" || expression === "worried" || expression === "explain"
     ? expression : "normal";
   const librarianImageName = portrait === "normal"
-    ? `${librarianImagePrefix}.png`
-    : `${librarianImagePrefix}_${portrait}.png`;
+    ? `${librarianImagePrefix}.webp`
+    : `${librarianImagePrefix}_${portrait}.webp`;
   const [eyeX, eyeY] = librarianEyes[librarianImagePrefix][librarianExpressionImageFailed ? "normal" : portrait];
   const librarianUrl = `${import.meta.env.BASE_URL}assets/images/${librarianImageName}`;
-  const librarianFallbackUrl = `${import.meta.env.BASE_URL}assets/images/${librarianImagePrefix}.png`;
+  const librarianFallbackUrl = `${import.meta.env.BASE_URL}assets/images/${librarianImagePrefix}.webp`;
   const displayedLibrarianUrl = librarianExpressionImageFailed ? librarianFallbackUrl : librarianUrl;
   const randomEventImageUrl = activeRandomEvent
-    ? `${import.meta.env.BASE_URL}assets/images/random-events/${activeRandomEvent.event.imageId ?? activeRandomEvent.event.id}.png`
+    ? `${import.meta.env.BASE_URL}assets/images/random-events/${activeRandomEvent.event.imageId ?? activeRandomEvent.event.id}.webp`
     : "";
   const milestoneEventImageUrl = milestoneEvent
     ? `${import.meta.env.BASE_URL}assets/images/${milestoneEvent.imageName}`
@@ -511,7 +511,7 @@ export const MainScreen = ({ state, dispatch }: MainScreenProps) => {
                         : "warning"}
                   </span>
                   <strong>{activeRandomEvent.event.title}</strong>
-                  <small>assets/images/random-events/{activeRandomEvent.event.id}.png</small>
+                  <small>assets/images/random-events/{activeRandomEvent.event.id}.webp</small>
                 </div>
               )}
             </div>

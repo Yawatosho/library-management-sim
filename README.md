@@ -1,6 +1,6 @@
 # University Library Maker
 
-![University Library Maker タイトルビジュアル](public/assets/images/title-key-visual.png)
+![University Library Maker タイトルビジュアル](public/assets/images/title-key-visual.webp)
 
 大学図書館の運営責任者となり、3年間の図書館づくりに挑むターン制育成シミュレーションゲームです。
 

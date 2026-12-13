@@ -39,7 +39,7 @@ const getMeterValue = (key: StatKey, value: number) => {
 };
 
 export const GameOverScreen = ({ gameOver, stats, onNewGame, onTitle }: GameOverScreenProps) => {
-  const visualUrl = `${import.meta.env.BASE_URL}assets/images/game-over-key-visual.png`;
+  const visualUrl = `${import.meta.env.BASE_URL}assets/images/game-over-key-visual.webp`;
   const style = { "--game-over-visual": `url(${visualUrl})` } as CSSProperties;
 
   return (

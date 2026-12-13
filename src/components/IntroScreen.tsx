@@ -35,8 +35,8 @@ const introMessages = [
 
 export const IntroScreen = ({ messageIndex, onAdvance, onComplete, onHelp, onTitle }: IntroScreenProps) => {
   const [imageFailed, setImageFailed] = useState(false);
-  const backgroundUrl = `${import.meta.env.BASE_URL}assets/images/background.png`;
-  const librarianUrl = `${import.meta.env.BASE_URL}assets/images/librarian.png`;
+  const backgroundUrl = `${import.meta.env.BASE_URL}assets/images/background.webp`;
+  const librarianUrl = `${import.meta.env.BASE_URL}assets/images/librarian.webp`;
   const style = { "--intro-background": `url(${backgroundUrl})` } as CSSProperties;
   const message = introMessages[messageIndex]!;
   const isLastMessage = messageIndex === introMessages.length - 1;

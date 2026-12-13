@@ -89,7 +89,7 @@ export const TitleScreen = ({
   const [saveDataOpen, setSaveDataOpen] = useState(false);
   const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
   const debugEnabled = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("debug") === "1";
-  const keyVisualUrl = `${import.meta.env.BASE_URL}assets/images/title-key-visual.png`;
+  const keyVisualUrl = `${import.meta.env.BASE_URL}assets/images/title-key-visual.webp`;
   const style = { "--title-key-visual": `url(${keyVisualUrl})` } as CSSProperties;
 
   if (albumOpen) {

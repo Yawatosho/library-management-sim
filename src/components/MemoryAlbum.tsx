@@ -58,7 +58,7 @@ export const MemoryAlbum = ({ onBack }: MemoryAlbumProps) => {
   const unlockedTotal = unlockedEvents.size + unlockedEndings.size;
   const total = randomEvents.length + endings.length;
   const progress = total === 0 ? 0 : Math.round((unlockedTotal / total) * 100);
-  const backgroundUrl = `${import.meta.env.BASE_URL}assets/images/background.png`;
+  const backgroundUrl = `${import.meta.env.BASE_URL}assets/images/background.webp`;
   const screenStyle = { "--memory-background": `url(${backgroundUrl})` } as CSSProperties;
   const selectedTrack = soundTestTracks.find((track) => track.id === selectedTrackId) ?? soundTestTracks[0]!;
   const isBgmPlaying = bgmEnabled && !needsGesture;
@@ -198,7 +198,7 @@ export const MemoryAlbum = ({ onBack }: MemoryAlbumProps) => {
         <section className={activeTab === "sounds" ? "sound-test" : `memory-album-grid memory-album-grid--${activeTab}`} aria-live="polite">
           {activeTab === "events" && randomEvents.map((event, index) => {
             const unlocked = unlockedEvents.has(event.id);
-            const imageUrl = `${import.meta.env.BASE_URL}assets/images/random-events/thumbnails/${event.imageId ?? event.id}.jpg`;
+            const imageUrl = `${import.meta.env.BASE_URL}assets/images/random-events/thumbnails/${event.imageId ?? event.id}.webp`;
             return (
               <button
                 type="button"
@@ -224,7 +224,7 @@ export const MemoryAlbum = ({ onBack }: MemoryAlbumProps) => {
 
           {activeTab === "endings" && endings.map((ending) => {
             const unlocked = unlockedEndings.has(ending.rank);
-            const imageUrl = `${import.meta.env.BASE_URL}assets/images/endings/thumbnails/rank-${ending.rank.toLowerCase()}.jpg`;
+            const imageUrl = `${import.meta.env.BASE_URL}assets/images/endings/thumbnails/rank-${ending.rank.toLowerCase()}.webp`;
             return (
               <button
                 type="button"
@@ -321,8 +321,8 @@ export const MemoryAlbum = ({ onBack }: MemoryAlbumProps) => {
             <div className="memory-viewer__image">
               <img
                 src={selectedMemory.kind === "event"
-                  ? `${import.meta.env.BASE_URL}assets/images/random-events/${selectedMemory.item.imageId ?? selectedMemory.item.id}.png`
-                  : `${import.meta.env.BASE_URL}assets/images/endings/rank-${selectedMemory.item.rank.toLowerCase()}.png`}
+                  ? `${import.meta.env.BASE_URL}assets/images/random-events/${selectedMemory.item.imageId ?? selectedMemory.item.id}.webp`
+                  : `${import.meta.env.BASE_URL}assets/images/endings/rank-${selectedMemory.item.rank.toLowerCase()}.webp`}
                 alt={selectedMemory.kind === "event" ? selectedMemory.item.title : `${selectedMemory.item.rank}ランク ${selectedMemory.item.title}`}
               />
             </div>
