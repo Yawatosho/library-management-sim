@@ -8,3 +8,7 @@ dist
 public/assets/bgm/*_old.mp3
 public/assets/images/random-events/old/
 public/assets/images/random-events/1fb6330a-e2d6-4b43-ad6c-bdd8353f36bd.png
+
+# Local voice review only
+/voices.html
+/public/voices.html
