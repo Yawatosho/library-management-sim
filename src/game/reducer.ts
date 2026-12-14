@@ -1,7 +1,7 @@
 import {
   commandAdvice,
-  finalMonthMessage,
-  monthMessages,
+  getMonthAssistant,
+  restoreMonthAssistant,
   resultExpressions,
   warningMessages,
 } from "../data/assistantMessages";
@@ -44,18 +44,13 @@ const pushLog = (state: GameState, entries: string[]): LogEntry[] => {
 };
 
 const resetMonthSelection = (state: GameState): GameState => {
-  const { month } = getYearMonth(state.turn);
-
   return {
     ...state,
     apRemaining: 3,
     selectedPolicyId: null,
     selectedCommandIds: [],
     lastResult: null,
-    assistant: {
-      expression: "normal",
-      message: getMonthMessage(month, state.turn),
-    },
+    assistant: getMonthAssistant(state.turn),
   };
 };
 
@@ -73,11 +68,6 @@ const queueMilestoneEvent = (state: GameState): GameState => {
     seenMilestoneEventIds: [...seenEventIds, eventId],
   };
 };
-
-const getMonthMessage = (month: number, turn?: number) =>
-  turn === 36
-    ? finalMonthMessage
-    : monthMessages[month] ?? "今月の状況を確認して、重点方針を選びましょう。";
 
 const setScreen = (state: GameState, screen: Screen): GameState => ({
   ...state,
@@ -107,13 +97,9 @@ export const gameReducer = (state: GameState, action: GameAction): GameState => 
   switch (action.type) {
     case "NEW_GAME": {
       const next = createInitialState("intro");
-      const { month } = getYearMonth(next.turn);
       return {
         ...next,
-        assistant: {
-          expression: "smile",
-          message: getMonthMessage(month, next.turn),
-        },
+        assistant: getMonthAssistant(next.turn),
         log: [{ turn: 1, text: "1年目4月、図書館運営が始まりました。" }],
       };
     }
@@ -122,10 +108,7 @@ export const gameReducer = (state: GameState, action: GameAction): GameState => 
       return withTimestamp({
         ...state,
         screen: "main",
-        assistant: {
-          expression: "smile",
-          message: getMonthMessage(4, 1),
-        },
+        assistant: getMonthAssistant(state.turn),
       });
 
     case "ADVANCE_INTRO":
@@ -146,10 +129,7 @@ export const gameReducer = (state: GameState, action: GameAction): GameState => 
         debugRandomEventMode: action.randomEventMode,
         debugRandomEventId: action.randomEventId,
         debugMilestoneEventId: action.milestoneEventId ?? undefined,
-        assistant: {
-          expression: "explain",
-          message: `デバッグモードで${year}年目${month}月を開始します。`,
-        },
+        assistant: getMonthAssistant(turn),
         log: [{ turn, text: `デバッグモード: ${year}年目${month}月から開始しました。` }],
       });
     }
@@ -169,10 +149,7 @@ export const gameReducer = (state: GameState, action: GameAction): GameState => 
                 ? "intro"
                 : "main",
         previousScreen: null,
-        assistant: {
-          expression: "smile",
-          message: "おかえりなさい。今月も、方針とAPを一緒に確認していきましょう。",
-        },
+        assistant: restoreMonthAssistant(state),
       });
     }
 
@@ -192,10 +169,6 @@ export const gameReducer = (state: GameState, action: GameAction): GameState => 
         ...state,
         screen: "title",
         previousScreen: state.screen === "intro" ? "intro" : null,
-        assistant: {
-          expression: "normal",
-          message: "タイトルに戻りました。いつでも続きから、ご一緒できますよ。",
-        },
       });
 
     case "OPEN_HELP":
@@ -406,13 +379,7 @@ export const gameReducer = (state: GameState, action: GameAction): GameState => 
         yearStartStats: nextYearStartStats,
         turn: Math.min(36, state.turn + 1),
       });
-      return withTimestamp(queueMilestoneEvent({
-        ...advanced,
-        assistant: {
-          expression: "cheer",
-          message: "新年度ですね。新しい予算で、また一緒に図書館を育てていきましょう。",
-        },
-      }));
+      return withTimestamp(queueMilestoneEvent(advanced));
     }
 
     case "DELETE_SAVE":

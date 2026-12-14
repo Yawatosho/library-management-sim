@@ -1,3 +1,4 @@
+import { restoreMonthAssistant } from "../data/assistantMessages";
 import { commands } from "../data/commands";
 import { policies } from "../data/policies";
 import { createInitialState } from "./initialState";
@@ -80,7 +81,7 @@ const validateGameState = (value: unknown): GameState => {
     ? value.debugMilestoneEventId as MilestoneEventId
     : undefined;
 
-  return {
+  const state: GameState = {
     ...base,
     ...(value as unknown as GameState),
     screen: screens.has(value.screen as Screen) ? value.screen as Screen : "title",
@@ -110,6 +111,10 @@ const validateGameState = (value: unknown): GameState => {
     debugMilestoneEventId,
     savedAt: typeof value.savedAt === "string" ? value.savedAt : new Date().toISOString(),
   };
+  if (state.screen === "main" || (state.screen === "help" && state.previousScreen === "main")) {
+    state.assistant = restoreMonthAssistant(state);
+  }
+  return state;
 };
 
 const validateMemoryCollection = (value: unknown): MemoryCollection => {
